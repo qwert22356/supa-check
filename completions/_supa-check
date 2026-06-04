@@ -1,0 +1,84 @@
+#compdef supa-check
+
+_supa_check_accounts() {
+  local config="${XDG_CONFIG_HOME:-$HOME/.config}/supa-check/accounts.json"
+  if [[ -f "$config" ]] && command -v jq &>/dev/null; then
+    local -a accounts
+    accounts=(${(f)"$(jq -r '.[].alias' "$config" 2>/dev/null)"})
+    _describe 'account alias' accounts
+  fi
+}
+
+_supa_check_paused_refs() {
+  local config="${XDG_CONFIG_HOME:-$HOME/.config}/supa-check/accounts.json"
+  [[ -f "$config" ]] && command -v jq &>/dev/null || return
+  # too slow to hit API live; just offer 'all' and let user type ref
+  local -a vals
+  vals=('all:Wake all paused projects')
+  _describe 'ref' vals
+}
+
+_supa_check() {
+  local curcontext="$curcontext" state line
+  typeset -A opt_args
+
+  _arguments -C \
+    '(-h --help)'{-h,--help}'[Show help]' \
+    '--account[Filter by account alias]:alias:_supa_check_accounts' \
+    '1: :->cmd' \
+    '*:: :->args'
+
+  case $state in
+    cmd)
+      local -a cmds
+      cmds=(
+        'list:List all projects across all accounts'
+        'wake:Wake paused project(s) interactively or by ref'
+        'account:Manage saved accounts'
+        'completion:Print shell completion script'
+      )
+      _describe 'command' cmds
+      ;;
+
+    args)
+      case $line[1] in
+        wake)
+          _arguments \
+            '--account[Limit to one account]:alias:_supa_check_accounts' \
+            ':ref or all:_supa_check_paused_refs'
+          ;;
+
+        account)
+          local -a sub
+          sub=(
+            'add:Add a new account (prompts for token)'
+            'remove:Remove a saved account'
+            'rm:Remove a saved account'
+            'list:List all saved accounts'
+            'ls:List all saved accounts'
+          )
+          case $line[2] in
+            remove|rm)
+              _arguments ':alias:_supa_check_accounts'
+              ;;
+            *)
+              _describe 'subcommand' sub
+              ;;
+          esac
+          ;;
+
+        completion)
+          local -a shells
+          shells=('zsh:Zsh completion script' 'bash:Bash completion script')
+          _describe 'shell' shells
+          ;;
+
+        list)
+          _arguments '--account[Filter by account]:alias:_supa_check_accounts'
+          ;;
+      esac
+      ;;
+  esac
+}
+
+_supa_check "$@"
