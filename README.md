@@ -33,7 +33,8 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 ### Tab completion (zsh)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/qwert22356/supa-check/main/completions/_supa-check \
+sudo mkdir -p /usr/local/share/zsh/site-functions
+sudo curl -fsSL https://raw.githubusercontent.com/qwert22356/supa-check/main/completions/_supa-check \
   -o /usr/local/share/zsh/site-functions/_supa-check
 exec zsh
 ```
